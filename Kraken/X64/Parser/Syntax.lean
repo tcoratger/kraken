@@ -474,6 +474,8 @@ syntax withPosition(x64_avx_imm_op ppSpace lineEq x64_imm ", " lineEq x64_avx_op
 syntax withPosition(&"vpternlogd" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(&"vpclmulqdq" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(x64_avx_vex3_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+/-- Shuffle 128-bit blocks of quadwords (AVX-512): no xmm form. -/
+syntax withPosition(&"vshufi64x2" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(&"vpternlogq" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(&"vpextrq" ppSpace lineEq x64_imm ", " lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr

@@ -236,6 +236,7 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vpxor dst a b => s!"vpxor {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpxorq dst a b => s!"vpxorq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpaddq dst a b => s!"vpaddq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vshufi64x2 dst a b imm => s!"vshufi64x2 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm}"
   | .vpextrq dst src imm => s!"vpextrq {dst.toStr addr_w}, {src}, {imm}"
   | .vpternlogq dst b c imm => s!"vpternlogq {dst.toStr addr_w}, {b.toStr addr_w}, {c.toStr addr_w}, {imm}"
   | .vpshufd dst src imm => s!"vpshufd {dst.toStr addr_w}, {src.toStr addr_w}, {imm}"

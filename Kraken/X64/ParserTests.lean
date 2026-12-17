@@ -968,8 +968,14 @@ vpxorq %zmm1, %zmm2, %zmm3
 vpxorq 64(%rsp), %zmm4, %zmm31
 vpaddq %xmm5, %xmm6, %xmm7
 vpaddq (%rax), %zmm8, %zmm9
+vshufi64x2 $0x4e, %zmm10, %zmm11, %zmm12
+vshufi64x2 $1, 32(%rsp), %ymm13, %ymm14
 ⸩
   ].allM agreesWithCombinatorParser
+
+/-- error: vshufi64x2 takes no xmm operands -/
+#guard_msgs in
+#check ⸨prog| vshufi64x2 $0, %xmm0, %xmm1, %xmm2 ⸩
 
 /-- error: vmovd takes no two xmm operands -/
 #guard_msgs in

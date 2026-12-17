@@ -807,6 +807,15 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let src1 ← elabAvxRegOrMem src1
       let dst ← elabAvxRegOrMem dst
       mkAppWidth mk #[dst, src1, src2]
+  | `(x64_instr| vshufi64x2 $imm:x64_imm, $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do
+      let imm ← elabImm imm
+      let src2 ← elabAvxRegOrMem src2
+      let src1 ← elabAvxRegOrMem src1
+      let dst ← elabAvxRegOrMem dst
+      if (← instantiateMVars (← getOperandWidth)) == toExpr AvxWidth.W128 then
+        throwError "vshufi64x2 takes no xmm operands"
+      mkAppWidth (mkConst ``AvxOperation.vshufi64x2) #[dst, src1, src2, imm]
   | `(x64_instr| vpternlogq $imm:x64_imm, $src3:x64_avx_operand, $src2:x64_avx_operand, $dst:x64_avx_operand) =>
     mkAvxInstr do
       let imm ← elabImm imm

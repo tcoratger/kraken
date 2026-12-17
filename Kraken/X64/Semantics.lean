@@ -321,6 +321,13 @@ def BitVec.clmulLanes {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
   BitVec.ofLanes w 128 fun i =>
     BitVec.clmul (half (a.lane 128 i) (imm.getLsbD 0)) (half (b.lane 128 i) (imm.getLsbD 4))
 
+/-- `VSHUFI64X2`: the low half of the 128-bit blocks picked from `a`, the high half from `b`.
+
+With `n` blocks, block `i` is block `imm[k*i, k*i + k)` of its source, `k = n / 2` bits each. -/
+def BitVec.shuffleBlocks {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
+  let n := w / 128
+  BitVec.ofLanes w 128 fun i => (if i < n / 2 then a else b).lane 128 ((imm.toNat >>> (n / 2 * i)) % n)
+
 /-- Any bitwise function of three vectors, given by its truth table.
 
 Bit `4x + 2y + z` of `imm` is the output for input bits `x` of `a`, `y` of `b`, and `z` of `c`. -/
@@ -1057,6 +1064,10 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.ofLanes _ 64 fun i => a.lane 64 i + b.lane 64 i) p next))
+  | .vshufi64x2 dst src1 src2 imm =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.shuffleBlocks a b ((imm.interp p).toBitVec.take 8)) p next))
   | .vpternlogq dst src2 src3 imm =>
     src3.interp s p (fun c s =>
     src2.interp s p (fun b s =>

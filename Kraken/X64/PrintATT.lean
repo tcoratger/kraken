@@ -166,6 +166,7 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vpxor d a b => s!"vpxor {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpxorq d a b => s!"vpxorq {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpaddq d a b => s!"vpaddq {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vshufi64x2 d a b i => s!"vshufi64x2 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpextrq d x i => s!"vpextrq ${const i}, {avxReg x}, {rm aw d}"
   | .vpternlogq d b c i => s!"vpternlogq ${const i}, {avxRm aw c}, {avxRm aw b}, {avxRm aw d}"
   | .vpshufd d x i => s!"vpshufd ${const i}, {avxRm aw x}, {avxRm aw d}"
