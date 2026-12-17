@@ -504,6 +504,16 @@ inductive Operation : RegWidth → Type
   | PMULL (dst : VReg) (src1 src2 : VReg) : Operation .W64
   | PMULL2 (dst : VReg) (src1 src2 : VReg) : Operation .W64
   --
+  -- Vector logic, permutes and shifts.
+  | EOR_v (dst : VReg) (src1 src2 : VReg) : Operation .W64
+  | EOR3 (dst : VReg) (src1 src2 src3 : VReg) : Operation .W64
+  | EXT (dst : VReg) (src1 src2 : VReg) (index : Nat) : Operation .W64
+  | ZIP1 (dst : VReg) (src1 src2 : VReg) : Operation .W64
+  | ZIP2 (dst : VReg) (src1 src2 : VReg) : Operation .W64
+  | USHR (dst : VReg) (src : VReg) (shift : Nat) : Operation .W64
+  | SHL (dst : VReg) (src : VReg) (shift : Nat) : Operation .W64
+  | TBL (dst : VReg) (table index : VReg) : Operation .W64
+  --
   -- Misc.
   | NOP {w} : Operation w
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr

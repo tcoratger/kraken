@@ -1381,7 +1381,7 @@ info: ⸨prog|
 ⸩
 
 -- ============================================================================
--- 12. SIMD (FMOV, INS, UMOV, DUP, ORR, MOV, PMULL, PMULL2)
+-- 12. SIMD (FMOV, INS, UMOV, DUP, ORR, MOV, PMULL, PMULL2, EOR, EOR3, EXT, ZIP1, ZIP2, USHR, SHL, TBL)
 -- ============================================================================
 
 -- Test: FMOV between general registers and the 64-bit and 32-bit views of SIMD registers
@@ -1442,8 +1442,40 @@ info: ⸨prog|
   pmull2 v3.1q, v4.2d, v31.2d
 ⸩
 
+-- Test: EOR and EOR3 of vectors, EXT of a byte window
+/--
+info: ⸨prog|
+  eor v0.16b, v1.16b, v2.16b
+  eor3 v3.16b, v4.16b, v5.16b, v6.16b
+  ext v7.16b, v8.16b, v9.16b, #15⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  eor v0.16b, v1.16b, v2.16b
+  eor3 v3.16b, v4.16b, v5.16b, v6.16b
+  ext v7.16b, v8.16b, v9.16b, #15
+⸩
+
+-- Test: ZIP1, ZIP2, USHR and SHL of 64-bit lanes, and TBL of a one-register table
+/--
+info: ⸨prog|
+  zip1 v10.2d, v11.2d, v12.2d
+  zip2 v13.2d, v14.2d, v15.2d
+  ushr v16.2d, v17.2d, #64
+  shl v18.2d, v19.2d, #0
+  tbl v20.16b, {v21.16b}, v22.16b⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  zip1 v10.2d, v11.2d, v12.2d
+  zip2 v13.2d, v14.2d, v15.2d
+  ushr v16.2d, v17.2d, #64
+  shl v18.2d, v19.2d, #0
+  tbl v20.16b, {v21.16b}, v22.16b
+⸩
+
 -- Test: SIMD register and lane antiquotations
-variable (a b : VReg) (i : Fin 2) in
+variable (a b : VReg) (i : Fin 2) (n : Nat) in
 /--
 info: ⸨prog|
   fmov d❰a❱, x1
@@ -1451,7 +1483,9 @@ info: ⸨prog|
   mov v❰a❱[#❰i❱], x3
   mov x4, v❰b❱[1]
   mov v❰a❱, v❰a❱
-  orr v❰a❱, v1.16b, v❰b❱⸩ : List Directive
+  orr v❰a❱, v1.16b, v❰b❱
+  ushr v❰a❱, v1.2d, #❰n❱
+  tbl v❰a❱, {v❰a❱}, v❰b❱⸩ : List Directive
 -/
 #guard_msgs (whitespace := lax) in
 #check ⸨prog|
@@ -1461,6 +1495,8 @@ info: ⸨prog|
   mov x4, v❰b❱[1]
   mov v❰a❱, v❰a❱
   orr v❰a❱, v1.16b, v❰b❱
+  ushr v❰a❱, v1.2d, #❰n❱
+  tbl v❰a❱, {v❰a❱}, v❰b❱
 ⸩
 
 -- ============================================================================
@@ -1505,6 +1541,22 @@ local elab "elabAArch64% " s:str : term => elabAArch64 s.getString
 /-- error: expected v0.1q, got v0.8h -/
 #guard_msgs in
 #check ⸨prog| pmull2 v0.8h, v1.2d, v2.2d ⸩
+
+/-- error: expected v1.16b, got v1.2d -/
+#guard_msgs in
+#check ⸨prog| tbl v0.16b, {v1.2d}, v2.16b ⸩
+
+/-- error: ext index 16 out of range [0, 15] -/
+#guard_msgs in
+#check ⸨prog| ext v0.16b, v1.16b, v2.16b, #16 ⸩
+
+/-- error: ushr shift 0 out of range [1, 64] -/
+#guard_msgs in
+#check ⸨prog| ushr v0.2d, v1.2d, #0 ⸩
+
+/-- error: shl shift 64 out of range [0, 63] -/
+#guard_msgs in
+#check ⸨prog| shl v0.2d, v1.2d, #64 ⸩
 
 /-- error: invalid SIMD register 'v32' -/
 #guard_msgs in

@@ -217,6 +217,14 @@ def operation {w} (op : Operation w) : String :=
     else three "orr" (vreg d "16b") (vreg s1 "16b") (vreg s2 "16b")
   | .PMULL d s1 s2 => three "pmull" (vreg d "1q") (vreg s1 "1d") (vreg s2 "1d")
   | .PMULL2 d s1 s2 => three "pmull2" (vreg d "1q") (vreg s1 "2d") (vreg s2 "2d")
+  | .EOR_v d s1 s2 => three "eor" (vreg d "16b") (vreg s1 "16b") (vreg s2 "16b")
+  | .EOR3 d s1 s2 s3 => four "eor3" (vreg d "16b") (vreg s1 "16b") (vreg s2 "16b") (vreg s3 "16b")
+  | .EXT d s1 s2 i => four "ext" (vreg d "16b") (vreg s1 "16b") (vreg s2 "16b") s!"#{i}"
+  | .ZIP1 d s1 s2 => three "zip1" (vreg d "2d") (vreg s1 "2d") (vreg s2 "2d")
+  | .ZIP2 d s1 s2 => three "zip2" (vreg d "2d") (vreg s1 "2d") (vreg s2 "2d")
+  | .USHR d s sh => three "ushr" (vreg d "2d") (vreg s "2d") s!"#{sh}"
+  | .SHL d s sh => three "shl" (vreg d "2d") (vreg s "2d") s!"#{sh}"
+  | .TBL d t i => three "tbl" (vreg d "16b") s!"\{{vreg t "16b"}}" (vreg i "16b")
   | .NOP => "nop"
 
 def instr (i : Instr) : String := operation i.operation

@@ -316,6 +316,14 @@ def checkBitfieldBounds (instrName : String) (w : RegWidth) (lsb width : Nat) : 
     .error s!"{instrName} bounds invalid: lsb={lsb}, width={width}, w={w.bits}"
   else .ok ()
 
+/-- Validate the byte index of `EXT` on 16-byte vectors (`[0, 15]`). -/
+def checkExtIndex (imm : Nat) : Except String Unit :=
+  checkRange "ext index" imm (0...=15)
+
+/-- Validate the shift of each 64-bit lane: `[1, 64]` to the right, `[0, 63]` to the left. -/
+def checkLaneShift (instrName : String) (right : Bool) (imm : Nat) : Except String Unit :=
+  checkRange s!"{instrName} shift" imm (if right then 1...=64 else 0...=63)
+
 /-- Validate conditional compare (`CCMP`/`CCMN`) immediate operand (`[0, 31]`). -/
 def checkCcmpImmediate (imm : Nat) : Except String Unit :=
   checkRange "ccmp/ccmn immediate" imm (0...=31)
@@ -1437,9 +1445,20 @@ def elabTbzOp (stx : TSyntax `aarch64_tbz_op) : TermElabM (String × Expr) := wi
 def elabSimdRrrOp (stx : TSyntax `aarch64_simd_rrr_op) : TermElabM (Expr × String × String) := withRef stx do
   match stx with
   | `(aarch64_simd_rrr_op| orr)    => pure (mkConst ``Operation.ORR_v, "16b", "16b")
+  | `(aarch64_simd_rrr_op| eor)    => pure (mkConst ``Operation.EOR_v, "16b", "16b")
+  | `(aarch64_simd_rrr_op| zip1)   => pure (mkConst ``Operation.ZIP1, "2d", "2d")
+  | `(aarch64_simd_rrr_op| zip2)   => pure (mkConst ``Operation.ZIP2, "2d", "2d")
   | `(aarch64_simd_rrr_op| pmull)  => pure (mkConst ``Operation.PMULL, "1q", "1d")
   | `(aarch64_simd_rrr_op| pmull2) => pure (mkConst ``Operation.PMULL2, "1q", "2d")
   | _ => throwError "invalid SIMD mnemonic"
+
+/-- The `Operation` constructor of an `aarch64_simd_shift_op` and the check of its shift. -/
+def elabSimdShiftOp (stx : TSyntax `aarch64_simd_shift_op) : TermElabM (Expr × (Nat → Except String Unit)) :=
+  withRef stx do
+  match stx with
+  | `(aarch64_simd_shift_op| ushr) => pure (mkConst ``Operation.USHR, checkLaneShift "ushr" (right := true))
+  | `(aarch64_simd_shift_op| shl)  => pure (mkConst ``Operation.SHL, checkLaneShift "shl" (right := false))
+  | _ => throwError "invalid SIMD shift mnemonic"
 
 -- ============================================================================
 -- Register or Constant Antiquotations
@@ -1744,6 +1763,29 @@ def elabInstr (stx : TSyntax `aarch64_instr) : AArch64ElabM Expr := withRef stx 
     setOperandWidth (toExpr RegWidth.W64)
     let (mk, sd, sn) ← elabSimdRrrOp op
     mkInstr (mkApp3 mk (← elabVReg vd sd) (← elabVReg vn sn) (← elabVReg vm sn))
+  | `(aarch64_instr| eor3 $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg, $va:aarch64_vreg) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let vd ← elabVReg vd "16b"
+    let vn ← elabVReg vn "16b"
+    let vm ← elabVReg vm "16b"
+    mkInstr (mkApp4 (mkConst ``Operation.EOR3) vd vn vm (← elabVReg va "16b"))
+  | `(aarch64_instr| ext $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg, $i:aarch64_imm) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let vd ← elabVReg vd "16b"
+    let vn ← elabVReg vn "16b"
+    let vm ← elabVReg vm "16b"
+    mkInstr (mkApp4 (mkConst ``Operation.EXT) vd vn vm (← elabImmNat i checkExtIndex))
+  | `(aarch64_instr| $op:aarch64_simd_shift_op $vd:aarch64_vreg, $vn:aarch64_vreg, $i:aarch64_imm) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let (mk, check) ← elabSimdShiftOp op
+    let vd ← elabVReg vd "2d"
+    let vn ← elabVReg vn "2d"
+    mkInstr (mkApp3 mk vd vn (← elabImmNat i check))
+  | `(aarch64_instr| tbl $vd:aarch64_vreg, {$vn:aarch64_vreg}, $vm:aarch64_vreg) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let vd ← elabVReg vd "16b"
+    let vn ← elabVReg vn "16b"
+    mkInstr (mkApp3 (mkConst ``Operation.TBL) vd vn (← elabVReg vm "16b"))
   | `(aarch64_instr| nop) =>
     mkClosedInstr .NOP
   | _ => throwError "invalid instruction syntax"

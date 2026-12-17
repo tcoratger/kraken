@@ -160,13 +160,16 @@ def find_elan_lld() -> Optional[str]:
                 return str(lld_path)
     return None
 
+# The AES (`pmull`) and SHA3 (`eor3`) instructions that Kraken models (`runAssembler` in KrakenRunnerAArch64.lean).
+MARCH = "-march=armv8.2-a+aes+sha3"
+
 def get_assembler() -> Optional[List[str]]:
     as_bin = find_tool(["aarch64-linux-gnu-as", "aarch64-none-elf-as"])
     if as_bin:
-        return [as_bin]
+        return [as_bin, MARCH]
     clang_bin = find_tool(["clang", "clang-19", "clang-18", "clang-17", "clang-16"])
     if clang_bin:
-        return [clang_bin, "--target=aarch64-linux-gnu", "-c"]
+        return [clang_bin, "--target=aarch64-linux-gnu", MARCH, "-c"]
     return None
 
 def get_linker() -> Optional[List[str]]:

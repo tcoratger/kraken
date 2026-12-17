@@ -919,6 +919,12 @@ private def delabSimdRrr (op : TSyntax `aarch64_simd_rrr_op) (sd sn : String) : 
   let vm ← withNaryArg 2 (delabVReg sn)
   `(aarch64_instr| $op:aarch64_simd_rrr_op $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg)
 
+private def delabSimdShift (op : TSyntax `aarch64_simd_shift_op) : DelabM (TSyntax `aarch64_instr) := do
+  let vd ← withNaryArg 0 (delabVReg "2d")
+  let vn ← withNaryArg 1 (delabVReg "2d")
+  let i ← withNaryArg 2 delabImmNat
+  `(aarch64_instr| $op:aarch64_simd_shift_op $vd:aarch64_vreg, $vn:aarch64_vreg, $i:aarch64_imm)
+
 /-- Delaborate a SIMD `Operation` constructor. -/
 private def delabSimdOp : DelabM (TSyntax `aarch64_instr) := do
   match_expr ← getExpr with
@@ -957,6 +963,28 @@ private def delabSimdOp : DelabM (TSyntax `aarch64_instr) := do
       delabSimdRrr (← `(aarch64_simd_rrr_op| orr)) "16b" "16b"
   | Operation.PMULL _ _ _  => delabSimdRrr (← `(aarch64_simd_rrr_op| pmull)) "1q" "1d"
   | Operation.PMULL2 _ _ _ => delabSimdRrr (← `(aarch64_simd_rrr_op| pmull2)) "1q" "2d"
+  | Operation.EOR_v _ _ _  => delabSimdRrr (← `(aarch64_simd_rrr_op| eor)) "16b" "16b"
+  | Operation.ZIP1 _ _ _   => delabSimdRrr (← `(aarch64_simd_rrr_op| zip1)) "2d" "2d"
+  | Operation.ZIP2 _ _ _   => delabSimdRrr (← `(aarch64_simd_rrr_op| zip2)) "2d" "2d"
+  | Operation.EOR3 _ _ _ _ =>
+    let vd ← withNaryArg 0 (delabVReg "16b")
+    let vn ← withNaryArg 1 (delabVReg "16b")
+    let vm ← withNaryArg 2 (delabVReg "16b")
+    let va ← withNaryArg 3 (delabVReg "16b")
+    `(aarch64_instr| eor3 $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg, $va:aarch64_vreg)
+  | Operation.EXT _ _ _ _ =>
+    let vd ← withNaryArg 0 (delabVReg "16b")
+    let vn ← withNaryArg 1 (delabVReg "16b")
+    let vm ← withNaryArg 2 (delabVReg "16b")
+    let i ← withNaryArg 3 delabImmNat
+    `(aarch64_instr| ext $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg, $i:aarch64_imm)
+  | Operation.USHR _ _ _ => delabSimdShift (← `(aarch64_simd_shift_op| ushr))
+  | Operation.SHL _ _ _  => delabSimdShift (← `(aarch64_simd_shift_op| shl))
+  | Operation.TBL _ _ _ =>
+    let vd ← withNaryArg 0 (delabVReg "16b")
+    let vn ← withNaryArg 1 (delabVReg "16b")
+    let vm ← withNaryArg 2 (delabVReg "16b")
+    `(aarch64_instr| tbl $vd:aarch64_vreg, {$vn:aarch64_vreg}, $vm:aarch64_vreg)
   | _ => failure
 
 /-- Delaborate an `Operation w` inside `Instr.mk w op` into an `aarch64_instr`. -/

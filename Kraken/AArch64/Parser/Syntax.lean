@@ -457,10 +457,23 @@ syntax_affixed (suffixes := cond) "b" : aarch64_bcond_op
 declare_syntax_cat aarch64_simd_rrr_op (behavior := both)
 /-- Bitwise OR of vectors (`Vd ← Vn | Vm`). -/
 syntax &"orr" : aarch64_simd_rrr_op
+/-- Bitwise exclusive OR of vectors (`Vd ← Vn ^ Vm`). -/
+syntax &"eor" : aarch64_simd_rrr_op
+/-- Interleave the low 64-bit lanes (`Vd ← Vm.d[0] : Vn.d[0]`). -/
+syntax &"zip1" : aarch64_simd_rrr_op
+/-- Interleave the high 64-bit lanes (`Vd ← Vm.d[1] : Vn.d[1]`). -/
+syntax &"zip2" : aarch64_simd_rrr_op
 /-- Carry-less product of the low 64-bit lanes (`Vd.1q ← Vn.1d · Vm.1d`). -/
 syntax &"pmull" : aarch64_simd_rrr_op
 /-- Carry-less product of the high 64-bit lanes (`Vd.1q ← Vn.d[1] · Vm.d[1]`). -/
 syntax &"pmull2" : aarch64_simd_rrr_op
+
+/-- SIMD shift mnemonics taking `(Vd, Vn, #imm)`, each 64-bit lane shifted alone. -/
+declare_syntax_cat aarch64_simd_shift_op (behavior := both)
+/-- Unsigned shift right by `[1, 64]`. -/
+syntax &"ushr" : aarch64_simd_shift_op
+/-- Shift left by `[0, 63]`. -/
+syntax &"shl" : aarch64_simd_shift_op
 
 /-- Mnemonics inserting a general register into a lane of a SIMD register. -/
 declare_syntax_cat aarch64_ins_op (behavior := both)
@@ -521,6 +534,10 @@ syntax withPosition(aarch64_umov_op ppSpace lineEq aarch64_reg ", " lineEq aarch
 syntax withPosition(&"dup" ppSpace lineEq aarch64_vreg ", " lineEq aarch64_reg) : aarch64_instr
 syntax withPosition(&"mov" ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg) : aarch64_instr
 syntax withPosition(aarch64_simd_rrr_op ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_vreg) : aarch64_instr
+syntax withPosition(&"eor3" ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_vreg) : aarch64_instr
+syntax withPosition(&"ext" ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_imm) : aarch64_instr
+syntax withPosition(aarch64_simd_shift_op ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_imm) : aarch64_instr
+syntax withPosition(&"tbl" ppSpace lineEq aarch64_vreg ", " lineEq "{" aarch64_vreg "}" ", " lineEq aarch64_vreg) : aarch64_instr
 syntax &"nop" : aarch64_instr
 
 /-- AArch64 directive (label declaration, instruction, or Lean term antiquotation). -/

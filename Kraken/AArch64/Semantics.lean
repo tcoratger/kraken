@@ -1036,6 +1036,28 @@ set_option maxHeartbeats 1000000
     s.setV dst (BitVec.clmul ((s.vregs.get src1).lane 64 0) ((s.vregs.get src2).lane 64 0)) next
   | .PMULL2 dst src1 src2 =>
     s.setV dst (BitVec.clmul ((s.vregs.get src1).lane 64 1) ((s.vregs.get src2).lane 64 1)) next
+  | .EOR_v dst src1 src2 =>
+    s.setV dst (s.vregs.get src1 ^^^ s.vregs.get src2) next
+  | .EOR3 dst src1 src2 src3 =>
+    s.setV dst (s.vregs.get src1 ^^^ s.vregs.get src2 ^^^ s.vregs.get src3) next
+  | .EXT dst src1 src2 index =>
+    s.setV dst (((s.vregs.get src2 ++ s.vregs.get src1) >>> (8 * index)).take 128) next
+  | .ZIP1 dst src1 src2 =>
+    s.setV dst ((s.vregs.get src2).lane 64 0 ++ (s.vregs.get src1).lane 64 0) next
+  | .ZIP2 dst src1 src2 =>
+    s.setV dst ((s.vregs.get src2).lane 64 1 ++ (s.vregs.get src1).lane 64 1) next
+  | .USHR dst src shift =>
+    let v := s.vregs.get src
+    s.setV dst ((v.lane 64 1 >>> shift) ++ (v.lane 64 0 >>> shift)) next
+  | .SHL dst src shift =>
+    let v := s.vregs.get src
+    s.setV dst ((v.lane 64 1 <<< shift) ++ (v.lane 64 0 <<< shift)) next
+  | .TBL dst table index =>
+    let t := s.vregs.get table
+    let m := s.vregs.get index
+    s.setV dst (BitVec.ofLanes 128 8 fun i =>
+      let j := (m.lane 8 i).toNat
+      if j < 16 then t.lane 8 j else 0#8) next
   | .NOP => next s
 
 @[kstep] def Instr.interp [Labels]
