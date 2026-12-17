@@ -304,6 +304,17 @@ end Sha256
 def BitVec.mapLanes {w : Nat} (c : Nat) (f : BitVec c → BitVec c) (a : BitVec w) : BitVec w :=
   BitVec.ofLanes w c fun i => f (a.lane c i)
 
+/-- The carry-less product of two 64-bit polynomials over GF(2): bit `i` of `a` adds `b · xⁱ`. -/
+def BitVec.clmul (a b : BitVec 64) : BitVec 128 :=
+  (List.range 64).foldl (fun acc i => if a.getLsbD i then acc ^^^ (b.zeroExtend 128 <<< i) else acc) 0#128
+
+/-- `PCLMULQDQ` on each 128-bit lane: the quadword of `a` that bit 0 of `imm` selects times the
+quadword of `b` that bit 4 selects. -/
+def BitVec.clmulLanes {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
+  let half (x : BitVec 128) (hi : Bool) : BitVec 64 := if hi then x.extractLsb' 64 64 else x.take 64
+  BitVec.ofLanes w 128 fun i =>
+    BitVec.clmul (half (a.lane 128 i) (imm.getLsbD 0)) (half (b.lane 128 i) (imm.getLsbD 4))
+
 /-- Any bitwise function of three vectors, given by its truth table.
 
 Bit `4x + 2y + z` of `imm` is the output for input bits `x` of `a`, `y` of `b`, and `z` of `c`. -/
@@ -1028,6 +1039,18 @@ match i with
     src2.interp s p (fun b s =>
     dst.interp s p (fun a s =>
       s.setAvx dst (BitVec.ternaryLogic a b c ((imm.interp p).toBitVec.take 8)) p next)))
+  | .vpclmulqdq dst src1 src2 imm =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.clmulLanes a b ((imm.interp p).toBitVec.take 8)) p next))
+  | .vpxor dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (a ^^^ b) p next))
+  | .vpextrq dst src imm =>
+    let x := s.zmms.get src
+    let q := if ((imm.interp p).toBitVec.take 8).getLsbD 0 then x.extractLsb' 64 64 else x.take 64
+    s.set dst q p next
 
 @[kstep]
 def Instr.interp [Labels]

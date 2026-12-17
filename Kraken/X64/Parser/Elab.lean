@@ -779,6 +779,25 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let src2 ← elabAvxRegOrMem src2
       let dst ← elabAvxRegOrMem dst
       mkAppWidth (mkConst ``AvxOperation.vpternlogd) #[dst, src2, src3, imm]
+  | `(x64_instr| vpclmulqdq $imm:x64_imm, $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do
+      let imm ← elabImm imm
+      let src2 ← elabAvxRegOrMem src2
+      let src1 ← elabAvxRegOrMem src1
+      let dst ← elabAvxRegOrMem dst
+      mkAppWidth (mkConst ``AvxOperation.vpclmulqdq) #[dst, src1, src2, imm]
+  | `(x64_instr| vpxor $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do
+      let src2 ← elabAvxRegOrMem src2
+      let src1 ← elabAvxRegOrMem src1
+      let dst ← elabAvxRegOrMem dst
+      mkAppWidth (mkConst ``AvxOperation.vpxor) #[dst, src1, src2]
+  | `(x64_instr| vpextrq $imm:x64_imm, $src:x64_avx_reg, $dst:x64_operand) =>
+    mkAvxInstr (width? := some .W128) do
+      let imm ← elabImm imm
+      let src ← elabAvxReg src
+      let (dst, _) ← withOperandWidth (some .W64) (elabRegOrMemOperand dst)
+      mkAppWidth (mkConst ``AvxOperation.vpextrq) #[dst, src, imm]
   | `(x64_instr| $op:x64_vmov_gp_op $src:x64_avx_reg, $dst:x64_avx_reg) =>
     let n ← evalVmovGpWidth op
     if n != .W64 then throwErrorAt op "vmovd takes no two xmm operands"

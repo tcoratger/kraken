@@ -286,6 +286,10 @@ inductive AvxOperation (w : AvxWidth)
   | vprord (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
   | vpsrld (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
   | vpternlogd (_ : AvxDst w) (src2 src3 : AvxRegOrMem w) (imm : ConstExpr)
+  -- Carry-less multiplication (PCLMULQDQ, VPCLMULQDQ) and its companions
+  | vpclmulqdq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vpxor (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpextrq (_ : Dst .W64) (src : AvxReg w) (imm : ConstExpr)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
@@ -353,8 +357,10 @@ def AvxOperation.hasSlot {w} : AvxOperation w → Bool
   | .vmovIn _ _ src => src.hasSlot
   | .vmovOut _ dst _ => dst.hasSlot
   | .vpaddd dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
-  | .vpternlogd dst src2 src3 imm =>
+  | .vpternlogd dst src2 src3 imm | .vpclmulqdq dst src2 src3 imm =>
     dst.hasSlot || src2.hasSlot || src3.hasSlot || imm.hasSlot
+  | .vpxor dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
+  | .vpextrq dst _ imm => dst.hasSlot || imm.hasSlot
   | .vmovq _ _ | .vzeroupper => false
 
 def Instr.hasSlot : Instr → Bool

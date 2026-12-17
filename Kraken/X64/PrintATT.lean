@@ -162,6 +162,9 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vprord d x i => s!"vprord ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpsrld d x i => s!"vpsrld ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpternlogd d b c i => s!"vpternlogd ${const i}, {avxRm aw c}, {avxRm aw b}, {avxRm aw d}"
+  | .vpclmulqdq d a b i => s!"vpclmulqdq ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpxor d a b => s!"vpxor {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpextrq d x i => s!"vpextrq ${const i}, {avxReg x}, {rm aw d}"
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op
