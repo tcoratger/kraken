@@ -69,7 +69,8 @@ def corpus : List String := [
   "nop", "foo:\nbar: ret\n\nbaz:",
   -- SIMD moves
   "fmov d0, x1", "fmov s31, wzr", "fmov x2, d3", "fmov w4, s5", "mov v1.d[1], x2", "ins v1.d[0], xzr",
-  "mov x3, v4.d[1]", "umov x5, v6.d[0]", "dup v5.2d, x6", "mov v7.16b, v8.16b", "orr v7.16b, v8.16b, v9.16b"
+  "mov x3, v4.d[1]", "umov x5, v6.d[0]", "dup v5.2d, x6", "mov v7.16b, v8.16b", "orr v7.16b, v8.16b, v9.16b",
+  "pmull v0.1q, v1.1d, v2.1d", "pmull2 v3.1q, v4.2d, v31.2d"
 ]
 
 /-- info: [] -/

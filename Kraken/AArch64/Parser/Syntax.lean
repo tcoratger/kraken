@@ -457,6 +457,10 @@ syntax_affixed (suffixes := cond) "b" : aarch64_bcond_op
 declare_syntax_cat aarch64_simd_rrr_op (behavior := both)
 /-- Bitwise OR of vectors (`Vd ← Vn | Vm`). -/
 syntax &"orr" : aarch64_simd_rrr_op
+/-- Carry-less product of the low 64-bit lanes (`Vd.1q ← Vn.1d · Vm.1d`). -/
+syntax &"pmull" : aarch64_simd_rrr_op
+/-- Carry-less product of the high 64-bit lanes (`Vd.1q ← Vn.d[1] · Vm.d[1]`). -/
+syntax &"pmull2" : aarch64_simd_rrr_op
 
 /-- Mnemonics inserting a general register into a lane of a SIMD register. -/
 declare_syntax_cat aarch64_ins_op (behavior := both)

@@ -955,6 +955,8 @@ private def delabSimdOp : DelabM (TSyntax `aarch64_instr) := do
       `(aarch64_instr| mov $vd:aarch64_vreg, $vn:aarch64_vreg)
     else
       delabSimdRrr (← `(aarch64_simd_rrr_op| orr)) "16b" "16b"
+  | Operation.PMULL _ _ _  => delabSimdRrr (← `(aarch64_simd_rrr_op| pmull)) "1q" "1d"
+  | Operation.PMULL2 _ _ _ => delabSimdRrr (← `(aarch64_simd_rrr_op| pmull2)) "1q" "2d"
   | _ => failure
 
 /-- Delaborate an `Operation w` inside `Instr.mk w op` into an `aarch64_instr`. -/

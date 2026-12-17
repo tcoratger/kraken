@@ -1436,7 +1436,9 @@ def elabTbzOp (stx : TSyntax `aarch64_tbz_op) : TermElabM (String × Expr) := wi
     its sources. -/
 def elabSimdRrrOp (stx : TSyntax `aarch64_simd_rrr_op) : TermElabM (Expr × String × String) := withRef stx do
   match stx with
-  | `(aarch64_simd_rrr_op| orr) => pure (mkConst ``Operation.ORR_v, "16b", "16b")
+  | `(aarch64_simd_rrr_op| orr)    => pure (mkConst ``Operation.ORR_v, "16b", "16b")
+  | `(aarch64_simd_rrr_op| pmull)  => pure (mkConst ``Operation.PMULL, "1q", "1d")
+  | `(aarch64_simd_rrr_op| pmull2) => pure (mkConst ``Operation.PMULL2, "1q", "2d")
   | _ => throwError "invalid SIMD mnemonic"
 
 -- ============================================================================

@@ -500,6 +500,10 @@ inductive Operation : RegWidth → Type
   | DUP (dst : VReg) (src : RegOrZr .W64) : Operation .W64
   | ORR_v (dst : VReg) (src1 src2 : VReg) : Operation .W64
   --
+  -- Carry-less multiplication (`PMULL`, `PMULL2`).
+  | PMULL (dst : VReg) (src1 src2 : VReg) : Operation .W64
+  | PMULL2 (dst : VReg) (src1 src2 : VReg) : Operation .W64
+  --
   -- Misc.
   | NOP {w} : Operation w
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr

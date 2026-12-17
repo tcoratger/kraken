@@ -1032,6 +1032,10 @@ set_option maxHeartbeats 1000000
     s.setV dst (x ++ x) next
   | .ORR_v dst src1 src2 =>
     s.setV dst (s.vregs.get src1 ||| s.vregs.get src2) next
+  | .PMULL dst src1 src2 =>
+    s.setV dst (BitVec.clmul ((s.vregs.get src1).lane 64 0) ((s.vregs.get src2).lane 64 0)) next
+  | .PMULL2 dst src1 src2 =>
+    s.setV dst (BitVec.clmul ((s.vregs.get src1).lane 64 1) ((s.vregs.get src2).lane 64 1)) next
   | .NOP => next s
 
 @[kstep] def Instr.interp [Labels]

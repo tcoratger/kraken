@@ -297,10 +297,6 @@ end Sha256
 def BitVec.mapLanes {w : Nat} (c : Nat) (f : BitVec c → BitVec c) (a : BitVec w) : BitVec w :=
   BitVec.ofLanes w c fun i => f (a.lane c i)
 
-/-- The carry-less product of two 64-bit polynomials over GF(2): bit `i` of `a` adds `b · xⁱ`. -/
-def BitVec.clmul (a b : BitVec 64) : BitVec 128 :=
-  (List.range 64).foldl (fun acc i => if a.getLsbD i then acc ^^^ (b.zeroExtend 128 <<< i) else acc) 0#128
-
 /-- `PUNPCKLQDQ` (`hi = false`) or `PUNPCKHQDQ` (`hi = true`) on each 128-bit lane: the low (or
 high) quadword of `a`, then that of `b`. -/
 def BitVec.unpackQwords {w : Nat} (a b : BitVec w) (hi : Bool) : BitVec w :=

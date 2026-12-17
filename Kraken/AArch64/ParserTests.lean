@@ -1381,7 +1381,7 @@ info: ⸨prog|
 ⸩
 
 -- ============================================================================
--- 12. SIMD (FMOV, INS, UMOV, DUP, ORR, MOV)
+-- 12. SIMD (FMOV, INS, UMOV, DUP, ORR, MOV, PMULL, PMULL2)
 -- ============================================================================
 
 -- Test: FMOV between general registers and the 64-bit and 32-bit views of SIMD registers
@@ -1428,6 +1428,18 @@ info: ⸨prog|
   dup v5.2d, x6
   orr v7.16b, v8.16b, v8.16b
   orr v7.16b, v8.16b, v9.16b
+⸩
+
+-- Test: PMULL and PMULL2 of the low and the high 64-bit lanes
+/--
+info: ⸨prog|
+  pmull v0.1q, v1.1d, v2.1d
+  pmull2 v3.1q, v4.2d, v31.2d⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  pmull v0.1q, v1.1d, v2.1d
+  pmull2 v3.1q, v4.2d, v31.2d
 ⸩
 
 -- Test: SIMD register and lane antiquotations
@@ -1485,6 +1497,14 @@ local elab "elabAArch64% " s:str : term => elabAArch64 s.getString
 /-- error: expected v1.16b, got v1.2d -/
 #guard_msgs in
 #check ⸨prog| mov v1.2d, v2.16b ⸩
+
+/-- error: expected v1.1d, got v1.2d -/
+#guard_msgs in
+#check ⸨prog| pmull v0.1q, v1.2d, v2.1d ⸩
+
+/-- error: expected v0.1q, got v0.8h -/
+#guard_msgs in
+#check ⸨prog| pmull2 v0.8h, v1.2d, v2.2d ⸩
 
 /-- error: invalid SIMD register 'v32' -/
 #guard_msgs in

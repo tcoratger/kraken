@@ -215,6 +215,8 @@ def operation {w} (op : Operation w) : String :=
   | .ORR_v d s1 s2 =>
     if s1 == s2 then two "mov" (vreg d "16b") (vreg s1 "16b")
     else three "orr" (vreg d "16b") (vreg s1 "16b") (vreg s2 "16b")
+  | .PMULL d s1 s2 => three "pmull" (vreg d "1q") (vreg s1 "1d") (vreg s2 "1d")
+  | .PMULL2 d s1 s2 => three "pmull2" (vreg d "1q") (vreg s1 "2d") (vreg s2 "2d")
   | .NOP => "nop"
 
 def instr (i : Instr) : String := operation i.operation
