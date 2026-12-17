@@ -290,6 +290,13 @@ inductive AvxOperation (w : AvxWidth)
   | vpclmulqdq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
   | vpxor (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpextrq (_ : Dst .W64) (src : AvxReg w) (imm : ConstExpr)
+  | vpternlogq (_ : AvxDst w) (src2 src3 : AvxRegOrMem w) (imm : ConstExpr)
+  | vpshufd (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | vpsllq (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | vpsrlq (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | vpunpcklqdq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpunpckhqdq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpshufb (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
@@ -353,13 +360,16 @@ def AvxOperation.hasSlot {w} : AvxOperation w → Bool
   | .sha256rnds2 dst src | .sha256msg1 dst src | .sha256msg2 dst src
   | .vmovdqu32 dst src | .vmovdqa32 dst src => dst.hasSlot || src.hasSlot
   | .pshufd dst src imm | .palignr dst src imm | .pblendw dst src imm
-  | .vprord dst src imm | .vpsrld dst src imm => dst.hasSlot || src.hasSlot || imm.hasSlot
+  | .vprord dst src imm | .vpsrld dst src imm
+  | .vpshufd dst src imm | .vpsllq dst src imm | .vpsrlq dst src imm =>
+    dst.hasSlot || src.hasSlot || imm.hasSlot
   | .vmovIn _ _ src => src.hasSlot
   | .vmovOut _ dst _ => dst.hasSlot
   | .vpaddd dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
-  | .vpternlogd dst src2 src3 imm | .vpclmulqdq dst src2 src3 imm =>
+  | .vpternlogd dst src2 src3 imm | .vpternlogq dst src2 src3 imm | .vpclmulqdq dst src2 src3 imm =>
     dst.hasSlot || src2.hasSlot || src3.hasSlot || imm.hasSlot
-  | .vpxor dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
+  | .vpxor dst src1 src2 | .vpunpcklqdq dst src1 src2 | .vpunpckhqdq dst src1 src2
+  | .vpshufb dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
   | .vpextrq dst _ imm => dst.hasSlot || imm.hasSlot
   | .vmovq _ _ | .vzeroupper => false
 

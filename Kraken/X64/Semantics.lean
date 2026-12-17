@@ -308,6 +308,12 @@ def BitVec.mapLanes {w : Nat} (c : Nat) (f : BitVec c → BitVec c) (a : BitVec 
 def BitVec.clmul (a b : BitVec 64) : BitVec 128 :=
   (List.range 64).foldl (fun acc i => if a.getLsbD i then acc ^^^ (b.zeroExtend 128 <<< i) else acc) 0#128
 
+/-- `PUNPCKLQDQ` (`hi = false`) or `PUNPCKHQDQ` (`hi = true`) on each 128-bit lane: the low (or
+high) quadword of `a`, then that of `b`. -/
+def BitVec.unpackQwords {w : Nat} (a b : BitVec w) (hi : Bool) : BitVec w :=
+  let k := if hi then 1 else 0
+  BitVec.ofLanes w 64 fun i => if i % 2 = 0 then a.lane 64 (i + k) else b.lane 64 (i - 1 + k)
+
 /-- `PCLMULQDQ` on each 128-bit lane: the quadword of `a` that bit 0 of `imm` selects times the
 quadword of `b` that bit 4 selects. -/
 def BitVec.clmulLanes {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
@@ -1047,6 +1053,34 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a ^^^ b) p next))
+  | .vpternlogq dst src2 src3 imm =>
+    src3.interp s p (fun c s =>
+    src2.interp s p (fun b s =>
+    dst.interp s p (fun a s =>
+      s.setAvx dst (BitVec.ternaryLogic a b c ((imm.interp p).toBitVec.take 8)) p next)))
+  | .vpshufd dst src imm =>
+    src.interp s p (fun a s =>
+      s.setAvx dst (a.shuffleDwords ((imm.interp p).toBitVec.take 8)) p next)
+  | .vpsllq dst src imm =>
+    src.interp s p (fun a s =>
+      let count := ((imm.interp p).toBitVec.take 8).toNat
+      s.setAvx dst (a.mapLanes 64 (fun x => if count < 64 then x <<< count else 0#64)) p next)
+  | .vpsrlq dst src imm =>
+    src.interp s p (fun a s =>
+      let count := ((imm.interp p).toBitVec.take 8).toNat
+      s.setAvx dst (a.mapLanes 64 (fun x => if count < 64 then x >>> count else 0#64)) p next)
+  | .vpunpcklqdq dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.unpackQwords a b false) p next))
+  | .vpunpckhqdq dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.unpackQwords a b true) p next))
+  | .vpshufb dst src1 src2 =>
+    src2.interp s p (fun m s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (a.shuffleBytes m) p next))
   | .vpextrq dst src imm =>
     let x := s.zmms.get src
     let q := if ((imm.interp p).toBitVec.take 8).getLsbD 0 then x.extractLsb' 64 64 else x.take 64

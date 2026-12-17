@@ -235,6 +235,13 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vpclmulqdq dst a b imm => s!"vpclmulqdq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm}"
   | .vpxor dst a b => s!"vpxor {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpextrq dst src imm => s!"vpextrq {dst.toStr addr_w}, {src}, {imm}"
+  | .vpternlogq dst b c imm => s!"vpternlogq {dst.toStr addr_w}, {b.toStr addr_w}, {c.toStr addr_w}, {imm}"
+  | .vpshufd dst src imm => s!"vpshufd {dst.toStr addr_w}, {src.toStr addr_w}, {imm}"
+  | .vpsllq dst src imm => s!"vpsllq {dst.toStr addr_w}, {src.toStr addr_w}, {imm}"
+  | .vpsrlq dst src imm => s!"vpsrlq {dst.toStr addr_w}, {src.toStr addr_w}, {imm}"
+  | .vpunpcklqdq dst a b => s!"vpunpcklqdq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpunpckhqdq dst a b => s!"vpunpckhqdq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpshufb dst a b => s!"vpshufb {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

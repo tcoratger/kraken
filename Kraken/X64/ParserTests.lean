@@ -957,6 +957,13 @@ vpxor %xmm8, %xmm9, %xmm10
 vpxor 32(%rsp), %ymm11, %ymm12
 vpextrq $1, %xmm13, %rax
 vpextrq $0, %xmm14, 8(%rsp)
+vpternlogq $0x96, %xmm1, %xmm2, %xmm3
+vpshufd $0x4e, (%rax), %xmm4
+vpsllq $3, %ymm5, %ymm6
+vpsrlq $60, %zmm7, %zmm8
+vpunpcklqdq %xmm9, %xmm10, %xmm11
+vpunpckhqdq 16(%rsp), %ymm12, %ymm13
+vpshufb %xmm14, %xmm15, %xmm0
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -985,7 +992,10 @@ info: ⸨prog|
   vpternlogd $202, %zmm11, %zmm12, %zmm13
   vpclmulqdq $17, %xmm1, %xmm2, %xmm3
   vpxor %ymm4, %ymm5, %ymm6
-  vpextrq $1, %xmm7, %rdx⸩ : List _root_.Directive
+  vpextrq $1, %xmm7, %rdx
+  vpternlogq $150, %xmm1, %xmm2, %xmm3
+  vpshufd $78, %xmm4, %xmm5
+  vpunpckhqdq %xmm6, %xmm7, %xmm8⸩ : List _root_.Directive
 -/
 #guard_msgs in
 #check ⸨prog|
@@ -1005,6 +1015,9 @@ info: ⸨prog|
   vpclmulqdq $0x11, %xmm1, %xmm2, %xmm3
   vpxor %ymm4, %ymm5, %ymm6
   vpextrq $1, %xmm7, %rdx
+  vpternlogq $0x96, %xmm1, %xmm2, %xmm3
+  vpshufd $0x4e, %xmm4, %xmm5
+  vpunpckhqdq %xmm6, %xmm7, %xmm8
 ⸩
 
 variable (rest : List _root_.Directive) in
