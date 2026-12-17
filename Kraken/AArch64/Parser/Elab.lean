@@ -724,6 +724,56 @@ def elabCond (stx : TSyntax `aarch64_cond) (invert : Bool := false) : TermElabM 
   return toExpr (if invert then c.invert else c)
 
 -- ============================================================================
+-- SIMD Register Evaluation & Elaboration
+-- ============================================================================
+
+/-- The SIMD register of a register number given as a string (`"0"`..`"31"`). -/
+def vreg? (idx : String) : Option VReg :=
+  idx.toNat? >>= (VReg.all[·]?)
+
+/-- Evaluate a concrete `aarch64_vreg` whose suffix must be `sfx` (an arrangement such as `16b` or `2d`, or
+    the element size `d` before a lane index) into its register. -/
+def evalVReg (stx : TSyntax `aarch64_vreg) (sfx : String) : TermElabM VReg := withRef stx do
+  let .node _ _ #[.atom _ s] := stx.raw | throwError "expected SIMD register"
+  let [reg, got] := s.splitOn "." | throwError "expected SIMD register"
+  let some r := vreg? (reg.drop 1).toString | throwError "invalid SIMD register '{reg}'"
+  unless got == sfx do throwError "expected v{r.toNat}.{sfx}, got {s}"
+  return r
+
+/-- Elaborate an `aarch64_vreg` whose suffix must be `sfx` (see `evalVReg`) into an `Expr` of type `VReg`. -/
+def elabVReg (stx : TSyntax `aarch64_vreg) (sfx : String) : TermElabM Expr := withRef stx do
+  match stx with
+  | `(aarch64_vreg| v❰ $t ❱) => elabAntiquot t (mkConst ``VReg)
+  | _ => return toExpr (← evalVReg stx sfx)
+
+/-- Elaborate an `aarch64_fpreg` into an `Expr` of type `VReg`. The width of the view (`d`: 64 bits, `s`: 32
+    bits) is the operand width. -/
+def elabFpReg (stx : TSyntax `aarch64_fpreg) : AArch64ElabM Expr := withRef stx do
+  match stx with
+  | `(aarch64_fpreg| d❰ $t ❱) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    elabAntiquot t (mkConst ``VReg)
+  | `(aarch64_fpreg| s❰ $t ❱) =>
+    setOperandWidth (toExpr RegWidth.W32)
+    elabAntiquot t (mkConst ``VReg)
+  | _ =>
+    let (stem, idx) ← splitSuffixed stx
+    let w ← match stem with
+      | "d" => pure RegWidth.W64
+      | "s" => pure RegWidth.W32
+      | _   => throwError "expected SIMD scalar register"
+    let some r := vreg? idx | throwError "invalid register index '{idx}'"
+    setOperandWidth (toExpr w)
+    return toExpr r
+
+/-- Elaborate the index of a 64-bit lane (`v0.d[1]`) into an `Expr` of type `Fin 2`. -/
+def elabLane (stx : TSyntax `aarch64_imm) : TermElabM Expr := withRef stx do
+  if let `(aarch64_imm| #❰ $t ❱) := stx then return ← elabAntiquot t (mkApp (mkConst ``Fin) (toExpr 2))
+  let n ← evalImmNat stx
+  if h : n < 2 then return toExpr (⟨n, h⟩ : Fin 2)
+  throwError "lane index {n} out of range [0, 1]"
+
+-- ============================================================================
 -- Shift & Extend Modifier Evaluation / Elaboration
 -- ============================================================================
 
@@ -1382,6 +1432,13 @@ def elabTbzOp (stx : TSyntax `aarch64_tbz_op) : TermElabM (String × Expr) := wi
   | "nz" => pure (stem ++ sfx, mkConst ``Operation.TBNZ)
   | _    => throwError "invalid test-bit-and-branch mnemonic"
 
+/-- The `Operation` constructor of an `aarch64_simd_rrr_op`, with the arrangements of its destination and of
+    its sources. -/
+def elabSimdRrrOp (stx : TSyntax `aarch64_simd_rrr_op) : TermElabM (Expr × String × String) := withRef stx do
+  match stx with
+  | `(aarch64_simd_rrr_op| orr) => pure (mkConst ``Operation.ORR_v, "16b", "16b")
+  | _ => throwError "invalid SIMD mnemonic"
+
 -- ============================================================================
 -- Register or Constant Antiquotations
 -- ============================================================================
@@ -1654,6 +1711,37 @@ def elabInstr (stx : TSyntax `aarch64_instr) : AArch64ElabM Expr := withRef stx 
     let cond ← evalCond op
     setOperandWidth (toExpr RegWidth.W64)
     mkInstr (mkApp2 (mkConst ``Operation.B_cond) (toExpr cond) (← elabConst target checkBCondOffset))
+  | `(aarch64_instr| fmov $vd:aarch64_fpreg, $rn:aarch64_reg) =>
+    let vd ← elabFpReg vd
+    let rn ← elabRegOrZr rn
+    mkInstr (← mkAppWidth (mkConst ``Operation.FMOV_to_v) #[vd, rn])
+  | `(aarch64_instr| fmov $rd:aarch64_reg, $vn:aarch64_fpreg) =>
+    let rd ← elabRegOrZr rd
+    let vn ← elabFpReg vn
+    mkInstr (← mkAppWidth (mkConst ``Operation.FMOV_from_v) #[rd, vn])
+  | `(aarch64_instr| $_:aarch64_ins_op $vd:aarch64_vreg[$i:aarch64_imm], $rn:aarch64_reg) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let vd ← elabVReg vd "d"
+    let lane ← elabLane i
+    mkInstr (mkApp3 (mkConst ``Operation.INS) vd lane (← elabRegOrZr rn))
+  | `(aarch64_instr| $_:aarch64_umov_op $rd:aarch64_reg, $vn:aarch64_vreg[$i:aarch64_imm]) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let rd ← elabRegOrZr rd
+    let vn ← elabVReg vn "d"
+    mkInstr (mkApp3 (mkConst ``Operation.UMOV) rd vn (← elabLane i))
+  | `(aarch64_instr| dup $vd:aarch64_vreg, $rn:aarch64_reg) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let vd ← elabVReg vd "2d"
+    mkInstr (mkApp2 (mkConst ``Operation.DUP) vd (← elabRegOrZr rn))
+  | `(aarch64_instr| mov $vd:aarch64_vreg, $vn:aarch64_vreg) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let vd ← elabVReg vd "16b"
+    let vn ← elabVReg vn "16b"
+    mkInstr (mkApp3 (mkConst ``Operation.ORR_v) vd vn vn)
+  | `(aarch64_instr| $op:aarch64_simd_rrr_op $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg) =>
+    setOperandWidth (toExpr RegWidth.W64)
+    let (mk, sd, sn) ← elabSimdRrrOp op
+    mkInstr (mkApp3 mk (← elabVReg vd sd) (← elabVReg vn sn) (← elabVReg vm sn))
   | `(aarch64_instr| nop) =>
     mkClosedInstr .NOP
   | _ => throwError "invalid instruction syntax"

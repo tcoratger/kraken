@@ -350,6 +350,46 @@ def delabRegOrZrW : DelabM (RegWidth × TSyntax `aarch64_reg) := do
   | _ => failure
 
 -- ============================================================================
+-- SIMD Registers
+-- ============================================================================
+
+private def evalVReg? (e : Expr) : Option VReg :=
+  VReg.all.find? (toExpr · == e)
+
+private def evalLane? (e : Expr) : Option (Fin 2) :=
+  [0, 1].find? (toExpr · == e)
+
+/-- Delaborate a `VReg` into an `aarch64_vreg` with the suffix `sfx` (`16b`, `2d`, `d`, ...), falling back to
+    `v❰t❱` for open terms. -/
+def delabVReg (sfx : String) : DelabM (TSyntax `aarch64_vreg) := do
+  if let some r := evalVReg? (← getExpr) then
+    annotateStx ⟨Syntax.node .none ``vregLit #[Syntax.atom .none s!"v{r.toNat}.{sfx}"]⟩
+  else
+    let t ← delab
+    annotateStx (← `(aarch64_vreg| v❰ $t ❱))
+
+/-- Delaborate a `VReg` into an `aarch64_fpreg`, its view of width `w` (`d0`, `s0`), falling back to `d❰t❱`
+    or `s❰t❱` for open terms. -/
+def delabFpReg (w : RegWidth) : DelabM (TSyntax `aarch64_fpreg) := do
+  let stem := match w with | .W64 => "d" | .W32 => "s"
+  if let some r := evalVReg? (← getExpr) then
+    annotateStx (mkSuffixed `aarch64_fpreg stem (toString r.toNat))
+  else
+    let t ← delab
+    match w with
+    | .W64 => annotateStx (← `(aarch64_fpreg| d❰ $t ❱))
+    | .W32 => annotateStx (← `(aarch64_fpreg| s❰ $t ❱))
+
+/-- Delaborate a lane index (`Fin 2`) into an `aarch64_imm` without `#`, falling back to `#❰t❱`. -/
+def delabLane : DelabM (TSyntax `aarch64_imm) := do
+  if let some i := evalLane? (← getExpr) then
+    let n := Syntax.mkNumLit (toString i.val)
+    annotateStx (← `(aarch64_imm| $n:num))
+  else
+    let t ← delab
+    annotateStx (← `(aarch64_imm| #❰ $t ❱))
+
+-- ============================================================================
 -- Modifiers, Flexible Sources & Memory Operands
 -- ============================================================================
 
@@ -873,9 +913,53 @@ private def delabCondBranchOp (w? : Option RegWidth) : DelabM (TSyntax `aarch64_
     `(aarch64_instr| nop)
   | _ => failure
 
+private def delabSimdRrr (op : TSyntax `aarch64_simd_rrr_op) (sd sn : String) : DelabM (TSyntax `aarch64_instr) := do
+  let vd ← withNaryArg 0 (delabVReg sd)
+  let vn ← withNaryArg 1 (delabVReg sn)
+  let vm ← withNaryArg 2 (delabVReg sn)
+  `(aarch64_instr| $op:aarch64_simd_rrr_op $vd:aarch64_vreg, $vn:aarch64_vreg, $vm:aarch64_vreg)
+
+/-- Delaborate a SIMD `Operation` constructor. -/
+private def delabSimdOp : DelabM (TSyntax `aarch64_instr) := do
+  match_expr ← getExpr with
+  | Operation.FMOV_to_v wExpr _ _ =>
+    let some w := evalRegWidth? wExpr | failure
+    let vd ← withNaryArg 1 (delabFpReg w)
+    let rn ← withNaryArg 2 delabRegOrZr
+    `(aarch64_instr| fmov $vd:aarch64_fpreg, $rn:aarch64_reg)
+  | Operation.FMOV_from_v wExpr _ _ =>
+    let some w := evalRegWidth? wExpr | failure
+    let rd ← withNaryArg 1 delabRegOrZr
+    let vn ← withNaryArg 2 (delabFpReg w)
+    `(aarch64_instr| fmov $rd:aarch64_reg, $vn:aarch64_fpreg)
+  | Operation.INS _ _ _ =>
+    let op ← `(aarch64_ins_op| mov)
+    let vd ← withNaryArg 0 (delabVReg "d")
+    let i ← withNaryArg 1 delabLane
+    let rn ← withNaryArg 2 delabRegOrZr
+    `(aarch64_instr| $op:aarch64_ins_op $vd:aarch64_vreg[$i:aarch64_imm], $rn:aarch64_reg)
+  | Operation.UMOV _ _ _ =>
+    let op ← `(aarch64_umov_op| mov)
+    let rd ← withNaryArg 0 delabRegOrZr
+    let vn ← withNaryArg 1 (delabVReg "d")
+    let i ← withNaryArg 2 delabLane
+    `(aarch64_instr| $op:aarch64_umov_op $rd:aarch64_reg, $vn:aarch64_vreg[$i:aarch64_imm])
+  | Operation.DUP _ _ =>
+    let vd ← withNaryArg 0 (delabVReg "2d")
+    let rn ← withNaryArg 1 delabRegOrZr
+    `(aarch64_instr| dup $vd:aarch64_vreg, $rn:aarch64_reg)
+  | Operation.ORR_v _ vn vm =>
+    if vn == vm then
+      let vd ← withNaryArg 0 (delabVReg "16b")
+      let vn ← withNaryArg 1 (delabVReg "16b")
+      `(aarch64_instr| mov $vd:aarch64_vreg, $vn:aarch64_vreg)
+    else
+      delabSimdRrr (← `(aarch64_simd_rrr_op| orr)) "16b" "16b"
+  | _ => failure
+
 /-- Delaborate an `Operation w` inside `Instr.mk w op` into an `aarch64_instr`. -/
 private def delabOperation (w? : Option RegWidth) : DelabM (TSyntax `aarch64_instr) :=
-  delabLoadStoreOp w? <|> delabArithMulOp <|> delabLogicBitOp w? <|> delabCondBranchOp w?
+  delabLoadStoreOp w? <|> delabArithMulOp <|> delabLogicBitOp w? <|> delabCondBranchOp w? <|> delabSimdOp
 
 /-- Delaborate an `Instr` into an `aarch64_instr`. Fails for open or non-canonical instructions so the
     enclosing `delabDirective` falls back to `❰t❱`. -/

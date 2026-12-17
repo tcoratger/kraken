@@ -31,6 +31,14 @@ def regOrZr {w} : RegOrZr w → String
   | .low .XZR .W32 => "wzr"
   | .low .XZR .W64 => "xzr"
 
+/-- A SIMD register with the suffix `sfx` (`16b`, `2d`, `d`, ...). -/
+def vreg (r : VReg) (sfx : String) : String := s!"v{r.toNat}.{sfx}"
+
+/-- The scalar view of width `w` of a SIMD register (`s0`, `d0`). -/
+def fpreg (w : RegWidth) (r : VReg) : String :=
+  let p := match w with | .W32 => "s" | .W64 => "d"
+  s!"{p}{r.toNat}"
+
 def constRaw : ConstExpr → String
   | .label l => l
   | .int64 i => toString i
@@ -199,6 +207,14 @@ def operation {w} (op : Operation w) : String :=
   | .CBNZ r t => two "cbnz" (regOrZr r) (const t)
   | .TBZ r b t => three "tbz" (regOrZr r) s!"#{b}" (const t)
   | .TBNZ r b t => three "tbnz" (regOrZr r) s!"#{b}" (const t)
+  | .FMOV_to_v (w := w) d s => two "fmov" (fpreg w d) (regOrZr s)
+  | .FMOV_from_v (w := w) d s => two "fmov" (regOrZr d) (fpreg w s)
+  | .INS d i s => two "mov" s!"{vreg d "d"}[{i}]" (regOrZr s)
+  | .UMOV d s i => two "mov" (regOrZr d) s!"{vreg s "d"}[{i}]"
+  | .DUP d s => two "dup" (vreg d "2d") (regOrZr s)
+  | .ORR_v d s1 s2 =>
+    if s1 == s2 then two "mov" (vreg d "16b") (vreg s1 "16b")
+    else three "orr" (vreg d "16b") (vreg s1 "16b") (vreg s2 "16b")
   | .NOP => "nop"
 
 def instr (i : Instr) : String := operation i.operation

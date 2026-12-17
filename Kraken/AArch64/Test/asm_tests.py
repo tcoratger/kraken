@@ -48,8 +48,9 @@ def generate_random_regs(rng: random.Random) -> Dict[str, int]:
 
 def reset_state() -> str:
     """Assembly that sets up Kraken's initial state (`initData` in KrakenRunnerAArch64.lean): sp = STACK,
-    nzcv = 0, the stack filled with 0xff, and all other GPRs zero."""
+    nzcv = 0, the stack filled with 0xff, and all other GPRs and all SIMD registers zero."""
     zero_gprs = "\n    ".join(f"mov x{i}, #0" for i in range(31))
+    zero_vregs = "\n    ".join(f"movi v{i}.2d, #0" for i in range(32))
     return f"""
     ldr x0, ={STACK}
     mov sp, x0
@@ -61,6 +62,7 @@ def reset_state() -> str:
     b.ne 1b
     msr nzcv, xzr
     {zero_gprs}
+    {zero_vregs}
 """
 
 def save_state(out: str) -> str:

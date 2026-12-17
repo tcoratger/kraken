@@ -3,6 +3,7 @@ module
 public import Kraken.AArch64.Syntax
 meta import Kraken.AArch64.Syntax
 import Kraken.Attribute
+public import Kraken.Data.BitVec
 public import Kraken.Mem
 meta import Kraken.Mem
 public import Lean.ToExpr
@@ -133,6 +134,86 @@ structure Reg64s where
   | .low r .W64 => s.setRegOrZr64 r v
   | .low r .W32 => s.setRegOrZr64 r (v.zeroExtend _)
 
+/-- The 32 SIMD and floating-point registers, 128 bits each, lane 0 in the low bits. -/
+structure VRegs where
+  V0 : BitVec 128 := 0#128
+  V1 : BitVec 128 := 0#128
+  V2 : BitVec 128 := 0#128
+  V3 : BitVec 128 := 0#128
+  V4 : BitVec 128 := 0#128
+  V5 : BitVec 128 := 0#128
+  V6 : BitVec 128 := 0#128
+  V7 : BitVec 128 := 0#128
+  V8 : BitVec 128 := 0#128
+  V9 : BitVec 128 := 0#128
+  V10 : BitVec 128 := 0#128
+  V11 : BitVec 128 := 0#128
+  V12 : BitVec 128 := 0#128
+  V13 : BitVec 128 := 0#128
+  V14 : BitVec 128 := 0#128
+  V15 : BitVec 128 := 0#128
+  V16 : BitVec 128 := 0#128
+  V17 : BitVec 128 := 0#128
+  V18 : BitVec 128 := 0#128
+  V19 : BitVec 128 := 0#128
+  V20 : BitVec 128 := 0#128
+  V21 : BitVec 128 := 0#128
+  V22 : BitVec 128 := 0#128
+  V23 : BitVec 128 := 0#128
+  V24 : BitVec 128 := 0#128
+  V25 : BitVec 128 := 0#128
+  V26 : BitVec 128 := 0#128
+  V27 : BitVec 128 := 0#128
+  V28 : BitVec 128 := 0#128
+  V29 : BitVec 128 := 0#128
+  V30 : BitVec 128 := 0#128
+  V31 : BitVec 128 := 0#128
+  deriving Repr, BEq, DecidableEq, Hashable
+
+/-- The value of register `r`. -/
+@[kstep] def VRegs.get (s : VRegs) (r : VReg) : BitVec 128 := match r with
+  |  .V0 => s.V0  |  .V1 => s.V1  |  .V2 => s.V2  |  .V3 => s.V3
+  |  .V4 => s.V4  |  .V5 => s.V5  |  .V6 => s.V6  |  .V7 => s.V7
+  |  .V8 => s.V8  |  .V9 => s.V9  | .V10 => s.V10 | .V11 => s.V11
+  | .V12 => s.V12 | .V13 => s.V13 | .V14 => s.V14 | .V15 => s.V15
+  | .V16 => s.V16 | .V17 => s.V17 | .V18 => s.V18 | .V19 => s.V19
+  | .V20 => s.V20 | .V21 => s.V21 | .V22 => s.V22 | .V23 => s.V23
+  | .V24 => s.V24 | .V25 => s.V25 | .V26 => s.V26 | .V27 => s.V27
+  | .V28 => s.V28 | .V29 => s.V29 | .V30 => s.V30 | .V31 => s.V31
+
+/-- The registers with `r` replaced by `v`. -/
+@[kstep] def VRegs.set (s : VRegs) (r : VReg) (v : BitVec 128) : VRegs := match r with
+  |  .V0 => { s with  V0 := v } |  .V1 => { s with  V1 := v }
+  |  .V2 => { s with  V2 := v } |  .V3 => { s with  V3 := v }
+  |  .V4 => { s with  V4 := v } |  .V5 => { s with  V5 := v }
+  |  .V6 => { s with  V6 := v } |  .V7 => { s with  V7 := v }
+  |  .V8 => { s with  V8 := v } |  .V9 => { s with  V9 := v }
+  | .V10 => { s with V10 := v } | .V11 => { s with V11 := v }
+  | .V12 => { s with V12 := v } | .V13 => { s with V13 := v }
+  | .V14 => { s with V14 := v } | .V15 => { s with V15 := v }
+  | .V16 => { s with V16 := v } | .V17 => { s with V17 := v }
+  | .V18 => { s with V18 := v } | .V19 => { s with V19 := v }
+  | .V20 => { s with V20 := v } | .V21 => { s with V21 := v }
+  | .V22 => { s with V22 := v } | .V23 => { s with V23 := v }
+  | .V24 => { s with V24 := v } | .V25 => { s with V25 := v }
+  | .V26 => { s with V26 := v } | .V27 => { s with V27 := v }
+  | .V28 => { s with V28 := v } | .V29 => { s with V29 := v }
+  | .V30 => { s with V30 := v } | .V31 => { s with V31 := v }
+
+/-- The low `n` bits of `r`: its `B`, `H`, `S`, `D` or `Q` view for `n` = 8, 16, 32, 64 or 128. -/
+@[kstep] def VRegs.read (s : VRegs) (r : VReg) (n : Nat) : BitVec n := (s.get r).take n
+
+/-- A scalar write of `v` to `r`, which clears the bits of `r` above `v`. -/
+@[kstep] def VRegs.write (s : VRegs) (r : VReg) {n : Nat} (v : BitVec n) : VRegs :=
+  s.set r (v.setWidth 128)
+
+@[simp] theorem VRegs.get_set_self (s : VRegs) (r : VReg) (v : BitVec 128) : (s.set r v).get r = v := by
+  cases r <;> rfl
+
+@[simp] theorem VRegs.get_set_of_ne (s : VRegs) {r r' : VReg} (h : r' ≠ r) (v : BitVec 128) :
+    (s.set r v).get r' = s.get r' := by
+  cases r <;> cases r' <;> first | rfl | exact absurd rfl h
+
 structure StatusFlags where
   n : Bool
   z : Bool
@@ -144,6 +225,7 @@ abbrev DataMem := Mem 64
 instance : Repr DataMem where reprPrec _ _ := "<opaque memory>"
 structure MachineData where -- does not include code or program position
   regs : Reg64s := {}
+  vregs : VRegs := {}
   status : StatusFlags := .mk false false false false
   dmem : DataMem := ∅
   deriving Repr, BEq, DecidableEq
@@ -384,6 +466,9 @@ def ConstExpr.evalBranchTarget [Labels] (target : ConstExpr) (p : Std.Rco Int64)
 
 @[kstep] def MachineData.setRegOrZr (s : MachineData) {w} (r : RegOrZr w) (v : w.type) (ret : MachineData → Effects) : Effects :=
   ret { s with regs := s.regs.setRegOrZr r v }
+
+@[kstep] def MachineData.setV (s : MachineData) (r : VReg) (v : BitVec 128) (ret : MachineData → Effects) : Effects :=
+  ret { s with vregs := s.vregs.set r v }
 
 @[kstep, simp] def CondCode.interp (cc : CondCode) (s : StatusFlags) : Bool := match cc with
   | .EQ => s.z
@@ -932,6 +1017,21 @@ set_option maxHeartbeats 1000000
       jmp (target.evalBranchTarget p) s
     else
       next s
+  | .FMOV_to_v dst src =>
+    next { s with vregs := s.vregs.write dst (s.regs.getRegOrZr src) }
+  | .FMOV_from_v dst src =>
+    s.setRegOrZr dst (s.vregs.read src w.bits) next
+  | .INS dst lane src =>
+    let v := s.vregs.get dst
+    let x := s.regs.getRegOrZr src
+    s.setV dst (if lane = 0 then v.lane 64 1 ++ x else x ++ v.lane 64 0) next
+  | .UMOV dst src lane =>
+    s.setRegOrZr dst ((s.vregs.get src).lane 64 lane) next
+  | .DUP dst src =>
+    let x := s.regs.getRegOrZr src
+    s.setV dst (x ++ x) next
+  | .ORR_v dst src1 src2 =>
+    s.setV dst (s.vregs.get src1 ||| s.vregs.get src2) next
   | .NOP => next s
 
 @[kstep] def Instr.interp [Labels]

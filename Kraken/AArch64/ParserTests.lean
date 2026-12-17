@@ -1381,7 +1381,78 @@ info: ⸨prog|
 ⸩
 
 -- ============================================================================
--- 12. Error Reporting
+-- 12. SIMD (FMOV, INS, UMOV, DUP, ORR, MOV)
+-- ============================================================================
+
+-- Test: FMOV between general registers and the 64-bit and 32-bit views of SIMD registers
+/--
+info: ⸨prog|
+  fmov d0, x1
+  fmov s31, wzr
+  fmov x2, d3
+  fmov w4, s5⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  fmov d0, x1
+  fmov s31, wzr
+  fmov x2, d3
+  fmov w4, s5
+⸩
+
+-- Test: INS and UMOV of a 64-bit lane, printed as their MOV aliases
+/--
+info: ⸨prog|
+  mov v1.d[1], x2
+  mov v1.d[0], xzr
+  mov x3, v4.d[1]
+  mov x5, v6.d[0]⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  mov v1.d[1], x2
+  ins v1.d[0], xzr
+  mov x3, v4.d[1]
+  umov x5, v6.d[0]
+⸩
+
+-- Test: DUP from a general register, ORR of vectors and its MOV alias
+/--
+info: ⸨prog|
+  dup v5.2d, x6
+  mov v7.16b, v8.16b
+  orr v7.16b, v8.16b, v9.16b⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  dup v5.2d, x6
+  orr v7.16b, v8.16b, v8.16b
+  orr v7.16b, v8.16b, v9.16b
+⸩
+
+-- Test: SIMD register and lane antiquotations
+variable (a b : VReg) (i : Fin 2) in
+/--
+info: ⸨prog|
+  fmov d❰a❱, x1
+  fmov w2, s❰b❱
+  mov v❰a❱[#❰i❱], x3
+  mov x4, v❰b❱[1]
+  mov v❰a❱, v❰a❱
+  orr v❰a❱, v1.16b, v❰b❱⸩ : List Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  fmov d❰a❱, x1
+  fmov w2, s❰b❱
+  mov v❰a❱[#❰i❱], x3
+  mov x4, v❰b❱[1]
+  mov v❰a❱, v❰a❱
+  orr v❰a❱, v1.16b, v❰b❱
+⸩
+
+-- ============================================================================
+-- 13. Error Reporting
 -- ============================================================================
 section error_reporting
 
@@ -1402,6 +1473,27 @@ local elab "elabAArch64% " s:str : term => elabAArch64 s.getString
 /-- error: requires 32-bit registers (got 64-bit) -/
 #guard_msgs in
 #check ⸨prog| ldrb x0, [x1] ⸩
+
+/-- error: expected w64 register, got w32 -/
+#guard_msgs in
+#check ⸨prog| fmov d1, w1 ⸩
+
+/-- error: expected w64 register, got w32 -/
+#guard_msgs in
+#check ⸨prog| mov w1, v1.d[0] ⸩
+
+/-- error: expected v1.16b, got v1.2d -/
+#guard_msgs in
+#check ⸨prog| mov v1.2d, v2.16b ⸩
+
+/-- error: invalid SIMD register 'v32' -/
+#guard_msgs in
+#check ⸨prog| mov v32.16b, v1.16b ⸩
+
+/-- error: lane index 2 out of range [0, 1] -/
+#guard_msgs in
+#check ⸨prog| mov v1.d[2], x1 ⸩
+
 
 /-- error: requires 32-bit registers (got 64-bit) -/
 #guard_msgs in

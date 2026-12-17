@@ -66,7 +66,10 @@ def corpus : List String := [
   "adr x0, main", "adr x1, #4096", "adrp x0, main", "adrp x0, :pg_hi21:main",
   "b main", "b #16", "b.eq loop", "b.nv exit", "bl foo", "blr x16", "br x30", "ret", "ret x19",
   "cbz x0, target", "cbnz w1, loop", "tbz x2, #5, label", "tbnz w3, #31, exit",
-  "nop", "foo:\nbar: ret\n\nbaz:"
+  "nop", "foo:\nbar: ret\n\nbaz:",
+  -- SIMD moves
+  "fmov d0, x1", "fmov s31, wzr", "fmov x2, d3", "fmov w4, s5", "mov v1.d[1], x2", "ins v1.d[0], xzr",
+  "mov x3, v4.d[1]", "umov x5, v6.d[0]", "dup v5.2d, x6", "mov v7.16b, v8.16b", "orr v7.16b, v8.16b, v9.16b"
 ]
 
 /-- info: [] -/

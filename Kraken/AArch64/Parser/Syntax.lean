@@ -14,11 +14,13 @@ namespace Kraken.AArch64.Parser
 /-- AArch64 general-purpose register (`x0`..`x30`, `w0`..`w30`, `xzr`, `wzr`, `sp`, `wsp`, `lr`). -/
 declare_syntax_cat aarch64_reg (behavior := both)
 
-declare_affixes reg_idx
+declare_affixes reg_num
   | "0"  | "1"  | "2"  | "3"  | "4"  | "5"  | "6"  | "7"
   | "8"  | "9"  | "10" | "11" | "12" | "13" | "14" | "15"
   | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "25" | "26" | "27" | "28" | "29" | "30"
+
+declare_affixes reg_idx extends reg_num
   | /-- Zero register (reads as zero, discards writes). -/ "zr"
 
 /-- 64-bit register. -/
@@ -33,6 +35,40 @@ syntax &"wsp" : aarch64_reg
 syntax &"lr" : aarch64_reg
 /-- Antiquotation of a register (`RegOrZr w`, or `RegOrSp w` where register 31 is the stack pointer). -/
 syntax "❰" term "❱" : aarch64_reg
+
+declare_affixes vreg_idx extends reg_num
+  | "31"
+
+open Lean.Parser in
+/-- SIMD register with a suffix after its dot (`v0.16b`, `v1.2d`, `v2.d`), read as one token. -/
+public meta def vregToken : Parser := {
+  fn := atomicFn <| rawFn (satisfyFn (· == 'v') "SIMD register" >> takeWhile1Fn Char.isDigit "register number" >>
+          satisfyFn (· == '.') "'.'" >> takeWhile1Fn Char.isAlphanum "arrangement") (trailingWs := true)
+}
+
+@[combinator_formatter vregToken]
+public meta def vregToken.formatter : PrettyPrinter.Formatter := PrettyPrinter.Formatter.visitAtom Name.anonymous
+
+@[combinator_parenthesizer vregToken]
+public meta def vregToken.parenthesizer : PrettyPrinter.Parenthesizer := PrettyPrinter.Parenthesizer.visitToken
+
+/-- SIMD register with its arrangement (`v0.16b`, `v1.2d`, `v2.1q`), or with its element size before a
+    lane index (`v3.d`). -/
+declare_syntax_cat aarch64_vreg (behavior := both)
+syntax (name := vregLit) vregToken : aarch64_vreg
+/-- Antiquotation of a SIMD register (`VReg`), whose arrangement the instruction implies. -/
+syntax &"v" noWs "❰" term "❱" : aarch64_vreg
+
+/-- Scalar view of a SIMD register (`d0`, `s0`). -/
+declare_syntax_cat aarch64_fpreg (behavior := both)
+/-- Low 64 bits of a SIMD register. -/
+syntax_affixed (suffixes := vreg_idx) "d" : aarch64_fpreg
+/-- Low 32 bits of a SIMD register. -/
+syntax_affixed (suffixes := vreg_idx) "s" : aarch64_fpreg
+/-- Antiquotation of the low 64 bits of a SIMD register (`VReg`). -/
+syntax &"d" noWs "❰" term "❱" : aarch64_fpreg
+/-- Antiquotation of the low 32 bits of a SIMD register (`VReg`). -/
+syntax &"s" noWs "❰" term "❱" : aarch64_fpreg
 
 /-- AArch64 assembly identifier other than a register name (`main`, `.LBB0_1`, `aa.1.aa.1`,
     `.L.str.1.llvm.12345`). -/
@@ -417,6 +453,25 @@ syntax_affixed (suffixes := cond) "b." : aarch64_bcond_op
 /-- Conditional branch (undotted alias of `b.<cond>`). -/
 syntax_affixed (suffixes := cond) "b" : aarch64_bcond_op
 
+/-- Three-register SIMD mnemonics taking `(Vd, Vn, Vm)`. -/
+declare_syntax_cat aarch64_simd_rrr_op (behavior := both)
+/-- Bitwise OR of vectors (`Vd ← Vn | Vm`). -/
+syntax &"orr" : aarch64_simd_rrr_op
+
+/-- Mnemonics inserting a general register into a lane of a SIMD register. -/
+declare_syntax_cat aarch64_ins_op (behavior := both)
+/-- Insert into a lane. -/
+syntax &"ins" : aarch64_ins_op
+/-- Insert into a lane (alias of `ins`). -/
+syntax &"mov" : aarch64_ins_op
+
+/-- Mnemonics moving a lane of a SIMD register to a general register. -/
+declare_syntax_cat aarch64_umov_op (behavior := both)
+/-- Move a lane, zero-extended. -/
+syntax &"umov" : aarch64_umov_op
+/-- Move a 64-bit lane (alias of `umov`). -/
+syntax &"mov" : aarch64_umov_op
+
 -- ============================================================================
 -- Instruction, Directive & Program Syntax
 -- ============================================================================
@@ -455,6 +510,13 @@ syntax withPosition(&"ret" (ppSpace lineEq aarch64_reg)?) : aarch64_instr
 syntax withPosition(aarch64_cbz_op ppSpace lineEq aarch64_reg ", " lineEq aarch64_const) : aarch64_instr
 syntax withPosition(aarch64_tbz_op ppSpace lineEq aarch64_reg ", " lineEq aarch64_imm ", " lineEq aarch64_const) : aarch64_instr
 syntax withPosition(aarch64_bcond_op ppSpace lineEq aarch64_const) : aarch64_instr
+syntax withPosition(&"fmov" ppSpace lineEq aarch64_fpreg ", " lineEq aarch64_reg) : aarch64_instr
+syntax withPosition(&"fmov" ppSpace lineEq aarch64_reg ", " lineEq aarch64_fpreg) : aarch64_instr
+syntax withPosition(aarch64_ins_op ppSpace lineEq aarch64_vreg noWs "[" aarch64_imm "]" ", " lineEq aarch64_reg) : aarch64_instr
+syntax withPosition(aarch64_umov_op ppSpace lineEq aarch64_reg ", " lineEq aarch64_vreg noWs "[" aarch64_imm "]") : aarch64_instr
+syntax withPosition(&"dup" ppSpace lineEq aarch64_vreg ", " lineEq aarch64_reg) : aarch64_instr
+syntax withPosition(&"mov" ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg) : aarch64_instr
+syntax withPosition(aarch64_simd_rrr_op ppSpace lineEq aarch64_vreg ", " lineEq aarch64_vreg ", " lineEq aarch64_vreg) : aarch64_instr
 syntax &"nop" : aarch64_instr
 
 /-- AArch64 directive (label declaration, instruction, or Lean term antiquotation). -/

@@ -128,6 +128,8 @@ instance : Gen MemExtend := ⟨gen_ctors% MemExtend⟩
 instance : Gen ExtRegExpr := ⟨gen_ctors% ExtRegExpr⟩
 instance : Gen MemExtRegExpr := ⟨gen_ctors% MemExtRegExpr⟩
 instance : Gen CondCode := ⟨gen_ctors% CondCode⟩
+instance : Gen VReg := ⟨gen_ctors% VReg⟩
+instance : Gen (Fin 2) := ⟨pick #[0, 1]⟩
 
 -- Bit positions, bitfield bounds and condition flags are in 0..63.
 instance : Gen Nat := ⟨oneOf #[nextNat 16, nextNat 32, nextNat 64]⟩

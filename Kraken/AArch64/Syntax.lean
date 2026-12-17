@@ -107,6 +107,28 @@ attribute [coe] XRegOrXzr.reg
 attribute [coe] RegOrSp.low
 attribute [coe] RegOrZr.low
 
+/--
+AArch64 SIMD and floating-point registers `V0` through `V31`, 128 bits each.
+-/
+inductive VReg
+  |  V0 |  V1 |  V2 |  V3 |  V4 |  V5 |  V6 |  V7
+  |  V8 |  V9 | V10 | V11 | V12 | V13 | V14 | V15
+  | V16 | V17 | V18 | V19 | V20 | V21 | V22 | V23
+  | V24 | V25 | V26 | V27 | V28 | V29 | V30 | V31
+  deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
+
+/-- The SIMD registers in order of their numbers. -/
+def VReg.all : Array VReg := #[
+  .V0, .V1, .V2, .V3, .V4, .V5, .V6, .V7, .V8, .V9, .V10, .V11, .V12, .V13, .V14, .V15,
+  .V16, .V17, .V18, .V19, .V20, .V21, .V22, .V23, .V24, .V25, .V26, .V27, .V28, .V29, .V30, .V31]
+
+/-- The number of a SIMD register. -/
+def VReg.toNat : VReg → Nat
+  |  .V0 =>  0 |  .V1 =>  1 |  .V2 =>  2 |  .V3 =>  3 |  .V4 =>  4 |  .V5 =>  5 |  .V6 =>  6 |  .V7 =>  7
+  |  .V8 =>  8 |  .V9 =>  9 | .V10 => 10 | .V11 => 11 | .V12 => 12 | .V13 => 13 | .V14 => 14 | .V15 => 15
+  | .V16 => 16 | .V17 => 17 | .V18 => 18 | .V19 => 19 | .V20 => 20 | .V21 => 21 | .V22 => 22 | .V23 => 23
+  | .V24 => 24 | .V25 => 25 | .V26 => 26 | .V27 => 27 | .V28 => 28 | .V29 => 29 | .V30 => 30 | .V31 => 31
+
 abbrev Label := String
 
 inductive ConstExpr
@@ -469,6 +491,14 @@ inductive Operation : RegWidth → Type
   | CBNZ {w} (reg : RegOrZr w) (target : ConstExpr) : Operation w
   | TBZ {w} (reg : RegOrZr w) (bit : Nat) (target : ConstExpr) : Operation w
   | TBNZ {w} (reg : RegOrZr w) (bit : Nat) (target : ConstExpr) : Operation w
+  --
+  -- SIMD moves (`FMOV` general, `INS`, `UMOV`, `DUP` general, `ORR` vector).
+  | FMOV_to_v {w} (dst : VReg) (src : RegOrZr w) : Operation w
+  | FMOV_from_v {w} (dst : RegOrZr w) (src : VReg) : Operation w
+  | INS (dst : VReg) (lane : Fin 2) (src : RegOrZr .W64) : Operation .W64
+  | UMOV (dst : RegOrZr .W64) (src : VReg) (lane : Fin 2) : Operation .W64
+  | DUP (dst : VReg) (src : RegOrZr .W64) : Operation .W64
+  | ORR_v (dst : VReg) (src1 src2 : VReg) : Operation .W64
   --
   -- Misc.
   | NOP {w} : Operation w
