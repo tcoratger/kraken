@@ -622,6 +622,8 @@ def elabAvxImmOp (stx : TSyntax `x64_avx_imm_op) : TermElabM Expr := withRef stx
 def elabAvxVex3Op (stx : TSyntax `x64_avx_vex3_op) : TermElabM Expr := withRef stx do
   match stx with
   | `(x64_avx_vex3_op| vpxor)       => pure (mkConst ``AvxOperation.vpxor)
+  | `(x64_avx_vex3_op| vpxorq)      => pure (mkConst ``AvxOperation.vpxorq)
+  | `(x64_avx_vex3_op| vpaddq)      => pure (mkConst ``AvxOperation.vpaddq)
   | `(x64_avx_vex3_op| vpunpcklqdq) => pure (mkConst ``AvxOperation.vpunpcklqdq)
   | `(x64_avx_vex3_op| vpunpckhqdq) => pure (mkConst ``AvxOperation.vpunpckhqdq)
   | `(x64_avx_vex3_op| vpshufb)     => pure (mkConst ``AvxOperation.vpshufb)

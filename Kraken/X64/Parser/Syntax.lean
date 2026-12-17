@@ -365,6 +365,10 @@ syntax &"vpsrlq" : x64_avx_imm_op
 declare_syntax_cat x64_avx_vex3_op (behavior := both)
 /-- Bitwise exclusive or (AVX). -/
 syntax &"vpxor" : x64_avx_vex3_op
+/-- Bitwise exclusive or of quadwords (AVX-512). -/
+syntax &"vpxorq" : x64_avx_vex3_op
+/-- Add packed quadwords (AVX). -/
+syntax &"vpaddq" : x64_avx_vex3_op
 /-- Interleave the low quadwords of each 128-bit lane (AVX). -/
 syntax &"vpunpcklqdq" : x64_avx_vex3_op
 /-- Interleave the high quadwords of each 128-bit lane (AVX). -/

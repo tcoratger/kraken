@@ -904,6 +904,8 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
     unless [src2, src1, dst].any avxOperandDeterminesWidth do failure
     `(x64_instr| vpclmulqdq $imm:x64_imm, $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand)
   | AvxOperation.vpxor       _ _ _ _ => delabAvxVex3Op (← `(x64_avx_vex3_op| vpxor))       aw
+  | AvxOperation.vpxorq      _ _ _ _ => delabAvxVex3Op (← `(x64_avx_vex3_op| vpxorq))      aw
+  | AvxOperation.vpaddq      _ _ _ _ => delabAvxVex3Op (← `(x64_avx_vex3_op| vpaddq))      aw
   | AvxOperation.vpunpcklqdq _ _ _ _ => delabAvxVex3Op (← `(x64_avx_vex3_op| vpunpcklqdq)) aw
   | AvxOperation.vpunpckhqdq _ _ _ _ => delabAvxVex3Op (← `(x64_avx_vex3_op| vpunpckhqdq)) aw
   | AvxOperation.vpshufb     _ _ _ _ => delabAvxVex3Op (← `(x64_avx_vex3_op| vpshufb))     aw

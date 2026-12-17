@@ -1049,10 +1049,14 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.clmulLanes a b ((imm.interp p).toBitVec.take 8)) p next))
-  | .vpxor dst src1 src2 =>
+  | .vpxor dst src1 src2 | .vpxorq dst src1 src2 =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a ^^^ b) p next))
+  | .vpaddq dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.ofLanes _ 64 fun i => a.lane 64 i + b.lane 64 i) p next))
   | .vpternlogq dst src2 src3 imm =>
     src3.interp s p (fun c s =>
     src2.interp s p (fun b s =>

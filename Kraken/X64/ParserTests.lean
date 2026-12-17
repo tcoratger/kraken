@@ -964,6 +964,10 @@ vpsrlq $60, %zmm7, %zmm8
 vpunpcklqdq %xmm9, %xmm10, %xmm11
 vpunpckhqdq 16(%rsp), %ymm12, %ymm13
 vpshufb %xmm14, %xmm15, %xmm0
+vpxorq %zmm1, %zmm2, %zmm3
+vpxorq 64(%rsp), %zmm4, %zmm31
+vpaddq %xmm5, %xmm6, %xmm7
+vpaddq (%rax), %zmm8, %zmm9
 ⸩
   ].allM agreesWithCombinatorParser
 
