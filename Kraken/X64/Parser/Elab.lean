@@ -816,6 +816,29 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       if (← instantiateMVars (← getOperandWidth)) == toExpr AvxWidth.W128 then
         throwError "vshufi64x2 takes no xmm operands"
       mkAppWidth (mkConst ``AvxOperation.vshufi64x2) #[dst, src1, src2, imm]
+  | `(x64_instr| vpermq $imm:x64_imm, $src:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do
+      let imm ← elabImm imm
+      let src ← elabAvxRegOrMem src
+      let dst ← elabAvxRegOrMem dst
+      if (← instantiateMVars (← getOperandWidth)) == toExpr AvxWidth.W128 then
+        throwError "vpermq takes no xmm operands"
+      mkAppWidth (mkConst ``AvxOperation.vpermq) #[dst, src, imm]
+  | `(x64_instr| vperm2i128 $imm:x64_imm, $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do
+      let imm ← elabImm imm
+      let src2 ← elabAvxRegOrMem src2
+      let src1 ← elabAvxRegOrMem src1
+      let dst ← elabAvxRegOrMem dst
+      unless (← instantiateMVars (← getOperandWidth)) == toExpr AvxWidth.W256 do
+        throwError "vperm2i128 takes only ymm operands"
+      mkAppWidth (mkConst ``AvxOperation.vperm2i128) #[dst, src1, src2, imm]
+  | `(x64_instr| vpermt2q $src2:x64_avx_operand, $idx:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do
+      let src2 ← elabAvxRegOrMem src2
+      let idx ← elabAvxRegOrMem idx
+      let dst ← elabAvxRegOrMem dst
+      mkAppWidth (mkConst ``AvxOperation.vpermt2q) #[dst, idx, src2]
   | `(x64_instr| vpternlogq $imm:x64_imm, $src3:x64_avx_operand, $src2:x64_avx_operand, $dst:x64_avx_operand) =>
     mkAvxInstr do
       let imm ← elabImm imm

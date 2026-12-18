@@ -970,8 +970,23 @@ vpaddq %xmm5, %xmm6, %xmm7
 vpaddq (%rax), %zmm8, %zmm9
 vshufi64x2 $0x4e, %zmm10, %zmm11, %zmm12
 vshufi64x2 $1, 32(%rsp), %ymm13, %ymm14
+vpermt2q %zmm1, %zmm2, %zmm3
+vpermt2q 64(%rsp), %ymm4, %ymm5
+vpermt2q %xmm6, %xmm7, %xmm8
+vpermq $0xd8, %ymm1, %ymm2
+vpermq $0x4e, 64(%rsp), %zmm3
+vperm2i128 $0x21, %ymm4, %ymm5, %ymm6
+vperm2i128 $0x81, (%rax), %ymm7, %ymm8
 ⸩
   ].allM agreesWithCombinatorParser
+
+/-- error: vpermq takes no xmm operands -/
+#guard_msgs in
+#check ⸨prog| vpermq $0, %xmm0, %xmm1 ⸩
+
+/-- error: vperm2i128 takes only ymm operands -/
+#guard_msgs in
+#check ⸨prog| vperm2i128 $0, %zmm0, %zmm1, %zmm2 ⸩
 
 /-- error: vshufi64x2 takes no xmm operands -/
 #guard_msgs in

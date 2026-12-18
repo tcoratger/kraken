@@ -292,6 +292,9 @@ inductive AvxOperation (w : AvxWidth)
   | vpxorq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpaddq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vshufi64x2 (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vpermt2q (_ : AvxDst w) (idx src2 : AvxRegOrMem w)
+  | vpermq (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | vperm2i128 (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
   | vpextrq (_ : Dst .W64) (src : AvxReg w) (imm : ConstExpr)
   | vpternlogq (_ : AvxDst w) (src2 src3 : AvxRegOrMem w) (imm : ConstExpr)
   | vpshufd (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
@@ -364,16 +367,16 @@ def AvxOperation.hasSlot {w} : AvxOperation w → Bool
   | .vmovdqu32 dst src | .vmovdqa32 dst src => dst.hasSlot || src.hasSlot
   | .pshufd dst src imm | .palignr dst src imm | .pblendw dst src imm
   | .vprord dst src imm | .vpsrld dst src imm
-  | .vpshufd dst src imm | .vpsllq dst src imm | .vpsrlq dst src imm =>
+  | .vpshufd dst src imm | .vpsllq dst src imm | .vpsrlq dst src imm | .vpermq dst src imm =>
     dst.hasSlot || src.hasSlot || imm.hasSlot
   | .vmovIn _ _ src => src.hasSlot
   | .vmovOut _ dst _ => dst.hasSlot
   | .vpaddd dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
   | .vpternlogd dst src2 src3 imm | .vpternlogq dst src2 src3 imm | .vpclmulqdq dst src2 src3 imm
-  | .vshufi64x2 dst src2 src3 imm =>
+  | .vshufi64x2 dst src2 src3 imm | .vperm2i128 dst src2 src3 imm =>
     dst.hasSlot || src2.hasSlot || src3.hasSlot || imm.hasSlot
   | .vpxor dst src1 src2 | .vpxorq dst src1 src2 | .vpaddq dst src1 src2 | .vpunpcklqdq dst src1 src2 | .vpunpckhqdq dst src1 src2
-  | .vpshufb dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
+  | .vpshufb dst src1 src2 | .vpermt2q dst src1 src2 => dst.hasSlot || src1.hasSlot || src2.hasSlot
   | .vpextrq dst _ imm => dst.hasSlot || imm.hasSlot
   | .vmovq _ _ | .vzeroupper => false
 

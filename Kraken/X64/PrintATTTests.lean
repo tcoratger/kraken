@@ -96,7 +96,8 @@ def corpus : List String := [
   "vpsrlq $60, %zmm7, %zmm8", "vpunpcklqdq %xmm9, %xmm10, %xmm11", "vpunpckhqdq 16(%rsp), %ymm12, %ymm13",
   "vpxorq %zmm1, %zmm2, %zmm3", "vpxorq 64(%rsp), %zmm4, %zmm31", "vpaddq %ymm5, %ymm6, %ymm7",
   "vpaddq (%rax), %zmm8, %zmm9", "vshufi64x2 $0x4e, %zmm10, %zmm11, %zmm12",
-  "vshufi64x2 $0x01, 32(%rsp), %ymm13, %ymm14",
+  "vshufi64x2 $0x01, 32(%rsp), %ymm13, %ymm14", "vpermt2q %zmm1, %zmm2, %zmm3", "vpermt2q 64(%rsp), %ymm4, %ymm5",
+  "vpermq $0xd8, %ymm1, %ymm2", "vperm2i128 $0x21, %ymm4, %ymm5, %ymm6",
   "vpshufb %xmm14, %xmm15, %xmm0",
   -- data words: a label, a difference of labels, a literal
   ".short sym", "a:\nb:\n  .short b - a", ".short 7",

@@ -317,6 +317,27 @@ def BitVec.shuffleBlocks {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w 
   let n := w / 128
   BitVec.ofLanes w 128 fun i => (if i < n / 2 then a else b).lane 128 ((imm.toNat >>> (n / 2 * i)) % n)
 
+/-- `VPERMQ` with an immediate: in each 256-bit half, quadword `i` is quadword `imm[2i, 2i + 2)` of that half. -/
+def BitVec.permuteQuads {w : Nat} (a : BitVec w) (imm : BitVec 8) : BitVec w :=
+  BitVec.ofLanes w 64 fun i => a.lane 64 (i / 4 * 4 + (imm.toNat >>> (2 * (i % 4))) % 4)
+
+/-- `VPERM2I128`: block `k` of the result is zero if bit `4k + 3` of `imm` is set, else block `imm[4k, 4k + 2)` of
+`a` then `b`, joined. -/
+def BitVec.permuteBlocks {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
+  BitVec.ofLanes w 128 fun k =>
+    let c := imm.toNat >>> (4 * k)
+    if c / 8 % 2 = 1 then 0 else
+      let j := c % 4
+      if j < 2 then a.lane 128 j else b.lane 128 (j - 2)
+
+/-- `VPERMT2Q`: quadword `i` of the result is quadword `j` of `a` then `b`, joined, for `j` quadword `i` of `idx`
+modulo twice the count of quadwords. -/
+def BitVec.permute2 {w : Nat} (a idx b : BitVec w) : BitVec w :=
+  let n := w / 64
+  BitVec.ofLanes w 64 fun i =>
+    let j := (idx.lane 64 i).toNat % (2 * n)
+    if j < n then a.lane 64 j else b.lane 64 (j - n)
+
 /-- Any bitwise function of three vectors, given by its truth table.
 
 Bit `4x + 2y + z` of `imm` is the output for input bits `x` of `a`, `y` of `b`, and `z` of `c`. -/
@@ -1057,6 +1078,18 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.shuffleBlocks a b ((imm.interp p).toBitVec.take 8)) p next))
+  | .vpermq dst src imm =>
+    src.interp s p (fun a s =>
+      s.setAvx dst (a.permuteQuads ((imm.interp p).toBitVec.take 8)) p next)
+  | .vperm2i128 dst src1 src2 imm =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.permuteBlocks a b ((imm.interp p).toBitVec.take 8)) p next))
+  | .vpermt2q dst idx src2 =>
+    src2.interp s p (fun b s =>
+    idx.interp s p (fun i s =>
+    dst.interp s p (fun a s =>
+      s.setAvx dst (BitVec.permute2 a i b) p next)))
   | .vpternlogq dst src2 src3 imm =>
     src3.interp s p (fun c s =>
     src2.interp s p (fun b s =>

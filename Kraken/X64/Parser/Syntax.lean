@@ -476,6 +476,12 @@ syntax withPosition(&"vpclmulqdq" ppSpace lineEq x64_imm ", " lineEq x64_avx_ope
 syntax withPosition(x64_avx_vex3_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 /-- Shuffle 128-bit blocks of quadwords (AVX-512): no xmm form. -/
 syntax withPosition(&"vshufi64x2" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+/-- Permute the quadwords of each 256-bit half by an immediate (AVX2): no xmm form. -/
+syntax withPosition(&"vpermq" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+/-- Pick each 128-bit block of the result from two sources, or zero it (AVX2): ymm only. -/
+syntax withPosition(&"vperm2i128" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+/-- Permute quadwords from two tables, the destination and the last source, by an index vector (AVX-512). -/
+syntax withPosition(&"vpermt2q" ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(&"vpternlogq" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(&"vpextrq" ppSpace lineEq x64_imm ", " lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
